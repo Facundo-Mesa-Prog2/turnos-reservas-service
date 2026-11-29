@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="20261129180000-1" author="facundo">
+    <createTable tableName="patient_identity">
+      <column name="user_login" type="varchar(50)">
+        <constraints primaryKey="true" nullable="false"/>
+      </column>
+      <column name="external_patient_id" type="varchar(36)">
+        <constraints nullable="false" unique="true" uniqueConstraintName="ux_patient_identity_external_patient_id"/>
+      </column>
+      <column name="created_at" type="${datetimeType}">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+  </changeSet>
+
+</databaseChangeLog>
