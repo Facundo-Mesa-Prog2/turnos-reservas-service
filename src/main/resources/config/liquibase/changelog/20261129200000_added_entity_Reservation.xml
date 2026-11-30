@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="20261129200000-1" author="facundo">
+    <createTable tableName="reservation">
+      <column name="reservation_process_id" type="varchar(100)">
+        <constraints primaryKey="true" nullable="false"/>
+      </column>
+      <column name="hold_id" type="varchar(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="user_login" type="varchar(50)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="external_patient_id" type="varchar(100)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="professional_id" type="bigint">
+        <constraints nullable="false"/>
+      </column>
+      <column name="appointment_date" type="date">
+        <constraints nullable="false"/>
+      </column>
+      <column name="start_time" type="${timeType}">
+        <constraints nullable="false"/>
+      </column>
+      <column name="status" type="varchar(30)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="status_reason" type="varchar(100)"/>
+      <column name="request_event_id" type="varchar(100)"/>
+      <column name="catedra_reservation_id" type="bigint"/>
+      <column name="expires_at" type="${datetimeType}"/>
+      <column name="created_at" type="${datetimeType}">
+        <constraints nullable="false"/>
+      </column>
+      <column name="updated_at" type="${datetimeType}">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <!-- Listar "mis reservas" (CU-10) filtra siempre por usuario -->
+    <createIndex tableName="reservation" indexName="ix_reservation_user_login">
+      <column name="user_login"/>
+    </createIndex>
+  </changeSet>
+
+</databaseChangeLog>

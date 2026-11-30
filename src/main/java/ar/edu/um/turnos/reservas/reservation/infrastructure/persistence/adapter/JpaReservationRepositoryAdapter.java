@@ -1,0 +1,27 @@
+package ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.adapter;
+
+import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
+import ar.edu.um.turnos.reservas.reservation.domain.ports.out.ReservationRepository;
+import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.mapper.ReservationMapper;
+import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.repository.JpaReservationRepository;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class JpaReservationRepositoryAdapter implements ReservationRepository {
+
+    private final JpaReservationRepository jpaRepository;
+    private final ReservationMapper mapper;
+
+    @Override
+    public Reservation save(Reservation reservation) {
+        return mapper.toDomainModel(jpaRepository.save(mapper.toEntity(reservation)));
+    }
+
+    @Override
+    public Optional<Reservation> findByReservationProcessId(String reservationProcessId) {
+        return jpaRepository.findById(reservationProcessId).map(mapper::toDomainModel);
+    }
+}
