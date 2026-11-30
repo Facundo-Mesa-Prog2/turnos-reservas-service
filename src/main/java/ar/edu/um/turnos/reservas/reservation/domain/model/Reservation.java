@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Reservation {
 
-    private Long id;
     private String reservationProcessId;
     private String holdId;
     private String userLogin;
