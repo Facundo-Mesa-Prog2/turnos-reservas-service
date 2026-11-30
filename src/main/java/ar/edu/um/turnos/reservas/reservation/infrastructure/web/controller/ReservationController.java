@@ -3,6 +3,8 @@ package ar.edu.um.turnos.reservas.reservation.infrastructure.web.controller;
 import ar.edu.um.turnos.reservas.availability.application.exception.ExternalServiceUnavailableException;
 import ar.edu.um.turnos.reservas.availability.application.exception.InvalidAvailabilityRangeException;
 import ar.edu.um.turnos.reservas.availability.application.exception.ProfessionalNotFoundException;
+import ar.edu.um.turnos.reservas.reservation.application.exception.InvalidPhoneNumberException;
+import ar.edu.um.turnos.reservas.reservation.application.exception.PhoneNotExpectedException;
 import ar.edu.um.turnos.reservas.reservation.application.exception.ReservationAccessDeniedException;
 import ar.edu.um.turnos.reservas.reservation.application.exception.ReservationNotFoundException;
 import ar.edu.um.turnos.reservas.reservation.application.exception.ReservationRejectedException;
@@ -10,8 +12,10 @@ import ar.edu.um.turnos.reservas.reservation.application.exception.SlotNotAvaila
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.in.GetReservationUseCase;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.in.StartReservationUseCase;
+import ar.edu.um.turnos.reservas.reservation.domain.ports.in.SubmitPhoneUseCase;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.web.dto.ReservationResponse;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.web.dto.StartReservationRequest;
+import ar.edu.um.turnos.reservas.reservation.infrastructure.web.dto.SubmitPhoneRequest;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.web.mapper.ReservationDtoMapper;
 import ar.edu.um.turnos.reservas.security.SecurityUtils;
 import jakarta.validation.Valid;
@@ -39,6 +43,7 @@ public class ReservationController {
 
     private final StartReservationUseCase startReservationUseCase;
     private final GetReservationUseCase getReservationUseCase;
+    private final SubmitPhoneUseCase submitPhoneUseCase;
     private final ReservationDtoMapper mapper;
 
     /** CU-8: 202 porque el resultado final llega despues por Kafka; la app consulta el estado (CU-9). */
@@ -54,12 +59,32 @@ public class ReservationController {
         return ResponseEntity.ok(mapper.toResponse(getReservationUseCase.getReservation(reservationProcessId, currentUserLogin())));
     }
 
+    /** CU-8, paso 5: 202 porque el resultado (confirmada o rechazada) llega despues por Kafka. */
+    @PostMapping("/{reservationProcessId}/phone")
+    public ResponseEntity<ReservationResponse> submitPhone(
+        @PathVariable String reservationProcessId,
+        @Valid @RequestBody SubmitPhoneRequest request
+    ) {
+        Reservation reservation = submitPhoneUseCase.submitPhone(reservationProcessId, currentUserLogin(), request.getPhoneNumber());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(mapper.toResponse(reservation));
+    }
+
     private String currentUserLogin() {
         return SecurityUtils.getCurrentUserLogin().orElseThrow(() -> new AccessDeniedException("Usuario no autenticado"));
     }
 
     @ExceptionHandler(SlotNotAvailableException.class)
     ProblemDetail handleSlotNotAvailable(SlotNotAvailableException error) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, error.getMessage());
+    }
+
+    @ExceptionHandler(InvalidPhoneNumberException.class)
+    ProblemDetail handleInvalidPhone(InvalidPhoneNumberException error) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, error.getMessage());
+    }
+
+    @ExceptionHandler(PhoneNotExpectedException.class)
+    ProblemDetail handlePhoneNotExpected(PhoneNotExpectedException error) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, error.getMessage());
     }
 
@@ -87,10 +112,10 @@ public class ReservationController {
 
     @ExceptionHandler(ExternalServiceUnavailableException.class)
     ProblemDetail handleUnavailable(ExternalServiceUnavailableException error) {
-        LOG.warn("Reserva no iniciada: {}", error.getMessage(), error.getCause());
+        LOG.warn("Operacion de reserva no completada: {}", error.getMessage(), error.getCause());
         return ProblemDetail.forStatusAndDetail(
             HttpStatus.SERVICE_UNAVAILABLE,
-            "No se puede iniciar la reserva en este momento. Intente nuevamente en unos minutos."
+            "No se pudo completar la operacion en este momento. Intente nuevamente en unos minutos."
         );
     }
 }

@@ -40,7 +40,7 @@ public class ApplyReservationEventUseCaseImpl implements ApplyReservationEventUs
         }
 
         Instant now = clock.instant();
-        Optional<Reservation> found = reservationRepository.findByReservationProcessId(event.getReservationProcessId());
+        Optional<Reservation> found = reservationRepository.findByReservationProcessIdForUpdate(event.getReservationProcessId());
         if (found.isEmpty()) {
             LOG.warn("Evento {} para un proceso desconocido ({}), se ignora", event.getEventId(), event.getReservationProcessId());
         } else {
