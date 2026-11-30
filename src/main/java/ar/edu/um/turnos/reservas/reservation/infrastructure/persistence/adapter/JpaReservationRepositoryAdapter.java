@@ -24,4 +24,9 @@ public class JpaReservationRepositoryAdapter implements ReservationRepository {
     public Optional<Reservation> findByReservationProcessId(String reservationProcessId) {
         return jpaRepository.findById(reservationProcessId).map(mapper::toDomainModel);
     }
+
+    @Override
+    public Optional<Reservation> findByReservationProcessIdForUpdate(String reservationProcessId) {
+        return jpaRepository.findByIdForUpdate(reservationProcessId).map(mapper::toDomainModel);
+    }
 }

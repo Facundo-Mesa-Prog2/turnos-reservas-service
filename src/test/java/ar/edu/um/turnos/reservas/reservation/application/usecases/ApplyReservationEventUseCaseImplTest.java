@@ -68,7 +68,7 @@ class ApplyReservationEventUseCaseImplTest {
     }
 
     private void processExists() {
-        when(reservationRepository.findByReservationProcessId("process-1")).thenReturn(Optional.of(reservation));
+        when(reservationRepository.findByReservationProcessIdForUpdate("process-1")).thenReturn(Optional.of(reservation));
     }
 
     @Test
@@ -110,7 +110,7 @@ class ApplyReservationEventUseCaseImplTest {
 
         useCase.applyEvent(event("confirmation-1", ReservationEventType.APPOINTMENT_CONFIRMED));
 
-        verify(reservationRepository, never()).findByReservationProcessId(anyString());
+        verify(reservationRepository, never()).findByReservationProcessIdForUpdate(anyString());
         verify(reservationRepository, never()).save(any());
         verify(processedEventRepository, never()).markProcessed(anyString(), any(), any());
     }
@@ -139,7 +139,7 @@ class ApplyReservationEventUseCaseImplTest {
 
     @Test
     void eventForUnknownProcessIsRecordedAndIgnored() {
-        when(reservationRepository.findByReservationProcessId("process-1")).thenReturn(Optional.empty());
+        when(reservationRepository.findByReservationProcessIdForUpdate("process-1")).thenReturn(Optional.empty());
 
         useCase.applyEvent(event("confirmation-1", ReservationEventType.APPOINTMENT_CONFIRMED));
 
