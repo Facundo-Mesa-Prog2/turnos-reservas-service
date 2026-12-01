@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.edu.um.turnos.reservas.IntegrationTest;
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
 import ar.edu.um.turnos.reservas.reservation.domain.model.ReservationStatus;
+import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageRequest;
+import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageResult;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.out.ReservationRepository;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.repository.JpaReservationRepository;
 import java.time.Instant;
@@ -72,5 +74,41 @@ class JpaReservationRepositoryAdapterIT {
     @Test
     void unknownProcessIsEmpty() {
         assertThat(repository.findByReservationProcessId("nope")).isEmpty();
+    }
+
+    private Reservation reservationOf(String processId, String login, LocalDate date, LocalTime time) {
+        return Reservation.fromHold(processId, "hold-" + processId, login, "patient-" + login, 15L, date, time, NOW.plusSeconds(600), NOW);
+    }
+
+    @Test
+    void eachUserOnlySeesTheirOwnReservations() {
+        repository.save(reservationOf("p-ana-1", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(9, 0)));
+        repository.save(reservationOf("p-ana-2", "ana", LocalDate.of(2026, 12, 8), LocalTime.of(9, 0)));
+        repository.save(reservationOf("p-juan", "juan", LocalDate.of(2026, 12, 7), LocalTime.of(10, 0)));
+
+        PageResult<Reservation> anas = repository.findByUserLogin("ana", PageRequest.builder().page(0).size(20).build());
+
+        assertThat(anas.getTotalElements()).isEqualTo(2);
+        assertThat(anas.getContent()).extracting(Reservation::getUserLogin).containsOnly("ana");
+    }
+
+    @Test
+    void latestAppointmentComesFirstAndPagesAreCut() {
+        repository.save(reservationOf("p-1", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(9, 0)));
+        repository.save(reservationOf("p-2", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(11, 0)));
+        repository.save(reservationOf("p-3", "ana", LocalDate.of(2026, 12, 9), LocalTime.of(9, 0)));
+
+        PageResult<Reservation> firstPage = repository.findByUserLogin("ana", PageRequest.builder().page(0).size(2).build());
+
+        assertThat(firstPage.getTotalElements()).isEqualTo(3);
+        assertThat(firstPage.getContent()).extracting(Reservation::getReservationProcessId).containsExactly("p-3", "p-2");
+    }
+
+    @Test
+    void userWithoutReservationsGetsAnEmptyPage() {
+        PageResult<Reservation> page = repository.findByUserLogin("nadie", PageRequest.builder().page(0).size(20).build());
+
+        assertThat(page.getContent()).isEmpty();
+        assertThat(page.getTotalElements()).isZero();
     }
 }
