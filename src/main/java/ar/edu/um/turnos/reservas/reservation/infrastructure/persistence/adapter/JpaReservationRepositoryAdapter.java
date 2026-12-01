@@ -1,12 +1,15 @@
 package ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.adapter;
 
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
+import ar.edu.um.turnos.reservas.reservation.domain.model.ReservationStatus;
 import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageRequest;
 import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageResult;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.out.ReservationRepository;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.entity.ReservationEntity;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.mapper.ReservationMapper;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.repository.JpaReservationRepository;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -51,5 +54,14 @@ public class JpaReservationRepositoryAdapter implements ReservationRepository {
             .page(pageRequest.getPage())
             .size(pageRequest.getSize())
             .build();
+    }
+
+    @Override
+    public List<Reservation> findUnfinished() {
+        // Se calcula desde el enum: si manana se agrega un estado intermedio, entra solo.
+        List<ReservationStatus> unfinished = Arrays.stream(ReservationStatus.values())
+            .filter(status -> !status.isProcessFinished())
+            .toList();
+        return jpaRepository.findByStatusIn(unfinished).stream().map(mapper::toDomainModel).toList();
     }
 }

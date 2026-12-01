@@ -1,7 +1,10 @@
 package ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.repository;
 
+import ar.edu.um.turnos.reservas.reservation.domain.model.ReservationStatus;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.entity.ReservationEntity;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,4 +20,6 @@ public interface JpaReservationRepository extends JpaRepository<ReservationEntit
     Optional<ReservationEntity> findByIdForUpdate(@Param("id") String reservationProcessId);
 
     Page<ReservationEntity> findByUserLogin(String userLogin, Pageable pageable);
+
+    List<ReservationEntity> findByStatusIn(Collection<ReservationStatus> statuses);
 }

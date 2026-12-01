@@ -3,6 +3,7 @@ package ar.edu.um.turnos.reservas.reservation.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ar.edu.um.turnos.reservas.IntegrationTest;
+import ar.edu.um.turnos.reservas.reservation.domain.model.RecoveryAction;
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
 import ar.edu.um.turnos.reservas.reservation.domain.model.ReservationStatus;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.out.ReservationRepository;
@@ -80,5 +81,29 @@ class ReservationStateServiceIT {
         assertThat(service.markCancelled("process-state", NOW).getStatus()).isEqualTo(ReservationStatus.CANCELLED);
         // El evento AppointmentCancelled que llega despues no cambia nada
         assertThat(service.markCancelled("process-state", NOW.plusSeconds(5)).getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+    }
+
+    @Test
+    void recoveryAppliesTheLostConfirmationWithItsCatedraId() {
+        RecoveryAction confirm = new RecoveryAction(ReservationStatus.CONFIRMED, null, 8251L);
+
+        assertThat(service.applyRecovery("process-state", confirm, NOW)).isTrue();
+
+        Reservation stored = reservationRepository.findByReservationProcessId("process-state").orElseThrow();
+        assertThat(stored.getStatus()).isEqualTo(ReservationStatus.CONFIRMED);
+        assertThat(stored.getCatedraReservationId()).isEqualTo(8251L);
+    }
+
+    @Test
+    void recoveryDoesNotReopenAProcessFinishedByKafkaInTheMeantime() {
+        // Entre la consulta a la catedra y el bloqueo de la fila llego AppointmentProcessExpired.
+        reservation.transitionTo(ReservationStatus.EXPIRED, "HOLD_EXPIRED", NOW);
+        reservationRepository.save(reservation);
+        RecoveryAction invalid = new RecoveryAction(ReservationStatus.INVALID, RecoveryAction.RECOVERED_FAILED, null);
+
+        assertThat(service.applyRecovery("process-state", invalid, NOW)).isFalse();
+        assertThat(reservationRepository.findByReservationProcessId("process-state").orElseThrow().getStatus()).isEqualTo(
+            ReservationStatus.EXPIRED
+        );
     }
 }

@@ -231,3 +231,11 @@ reservas:
     # Anticipacion minima para cancelar (decision propia: el anexo no define una politica).
     # Se puede cambiar sin recompilar, por ejemplo con la variable RESERVAS_CANCELLATION_MIN_ADVANCE.
     min-advance: 40m
+  recovery:
+    # Recuperacion de procesos interrumpidos (issue #12). Duraciones en formato ISO-8601.
+    enabled: true
+    # Primera pasada despues del arranque: deja que el consumidor de Kafka procese antes lo atrasado.
+    initial-delay: PT15S
+    interval: PT2M
+    # Margen despues de expiresAt antes de vencer localmente un proceso que la catedra no lista.
+    expiration-grace: PT1M

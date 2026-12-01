@@ -1,6 +1,7 @@
 package ar.edu.um.turnos.reservas.reservation.application.service;
 
 import ar.edu.um.turnos.reservas.reservation.application.exception.ReservationNotFoundException;
+import ar.edu.um.turnos.reservas.reservation.domain.model.RecoveryAction;
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
 import ar.edu.um.turnos.reservas.reservation.domain.model.ReservationStatus;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.out.ReservationRepository;
@@ -47,5 +48,27 @@ public class ReservationStateService {
             return reservationRepository.save(reservation);
         }
         return reservation;
+    }
+
+    /**
+     * Aplica lo que decidio la recuperacion, otra vez con la fila bloqueada: si entre la consulta a
+     * la catedra y este punto llego el evento por Kafka, se relee el estado nuevo y la transicion
+     * se descarta sola si ya no corresponde.
+     *
+     * @return true si el proceso cambio de estado
+     */
+    @Transactional
+    public boolean applyRecovery(String reservationProcessId, RecoveryAction action, Instant now) {
+        Reservation reservation = reservationRepository
+            .findByReservationProcessIdForUpdate(reservationProcessId)
+            .orElseThrow(() -> new ReservationNotFoundException(reservationProcessId));
+        if (!reservation.transitionTo(action.getTarget(), action.getReason(), now)) {
+            return false;
+        }
+        if (action.getCatedraReservationId() != null) {
+            reservation.registerCatedraReservationId(action.getCatedraReservationId(), now);
+        }
+        reservationRepository.save(reservation);
+        return true;
     }
 }
