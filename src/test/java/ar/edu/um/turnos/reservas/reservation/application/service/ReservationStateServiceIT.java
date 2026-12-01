@@ -70,4 +70,15 @@ class ReservationStateServiceIT {
             ReservationStatus.CONFIRMED
         );
     }
+
+    @Test
+    void cancellationIsAppliedOnlyOnce() {
+        reservation.transitionTo(ReservationStatus.PHONE_SUBMITTED, null, NOW);
+        reservation.transitionTo(ReservationStatus.CONFIRMED, null, NOW);
+        reservationRepository.save(reservation);
+
+        assertThat(service.markCancelled("process-state", NOW).getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+        // El evento AppointmentCancelled que llega despues no cambia nada
+        assertThat(service.markCancelled("process-state", NOW.plusSeconds(5)).getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+    }
 }

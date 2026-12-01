@@ -1,10 +1,8 @@
 package ar.edu.um.turnos.reservas.reservation.infrastructure.catedra.adapter;
 
 import ar.edu.um.turnos.reservas.availability.application.exception.ExternalServiceUnavailableException;
-import ar.edu.um.turnos.reservas.reservation.application.exception.CatedraRejectedException;
 import ar.edu.um.turnos.reservas.reservation.domain.model.HoldGrant;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.out.AppointmentHoldPort;
-import ar.edu.um.turnos.reservas.reservation.infrastructure.catedra.dto.CatedraProblem;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.catedra.dto.ConfirmHoldRequest;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.catedra.dto.HoldRequest;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.catedra.dto.HoldResponse;
@@ -51,7 +49,7 @@ public class CatedraAppointmentHoldAdapter implements AppointmentHoldPort {
                 .expiresAt(response.getExpiresAt())
                 .build();
         } catch (HttpClientErrorException rejected) {
-            throw toRejection(rejected);
+            throw CatedraErrors.toRejection(rejected);
         } catch (RestClientException error) {
             throw new ExternalServiceUnavailableException("la catedra", error);
         }
@@ -73,22 +71,9 @@ public class CatedraAppointmentHoldAdapter implements AppointmentHoldPort {
                 .retrieve()
                 .toBodilessEntity();
         } catch (HttpClientErrorException rejected) {
-            throw toRejection(rejected);
+            throw CatedraErrors.toRejection(rejected);
         } catch (RestClientException error) {
             throw new ExternalServiceUnavailableException("la catedra", error);
         }
-    }
-
-    /** Solo los 4xx son rechazos funcionales; los 5xx y los timeouts son indisponibilidad. */
-    private CatedraRejectedException toRejection(HttpClientErrorException error) {
-        CatedraProblem problem = null;
-        try {
-            problem = error.getResponseBodyAs(CatedraProblem.class);
-        } catch (RuntimeException unreadable) {
-            // Cuerpo vacio o no JSON (por ejemplo, un 401/403 de Spring Security): se usa solo el status.
-        }
-        String code = problem != null && problem.getCode() != null ? problem.getCode() : "HTTP_" + error.getStatusCode().value();
-        String detail = problem != null ? problem.getDetail() : null;
-        return new CatedraRejectedException(error.getStatusCode().value(), code, detail);
     }
 }

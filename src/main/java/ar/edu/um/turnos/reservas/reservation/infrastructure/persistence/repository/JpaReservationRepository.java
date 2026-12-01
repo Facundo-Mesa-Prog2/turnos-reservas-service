@@ -3,6 +3,8 @@ package ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.reposit
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.entity.ReservationEntity;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -13,4 +15,6 @@ public interface JpaReservationRepository extends JpaRepository<ReservationEntit
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservationEntity r where r.reservationProcessId = :id")
     Optional<ReservationEntity> findByIdForUpdate(@Param("id") String reservationProcessId);
+
+    Page<ReservationEntity> findByUserLogin(String userLogin, Pageable pageable);
 }
