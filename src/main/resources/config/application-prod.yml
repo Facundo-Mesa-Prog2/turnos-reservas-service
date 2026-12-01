@@ -122,3 +122,23 @@ jhipster:
 # ===================================================================
 
 # application:
+
+# ===================================================================
+# Integracion con la catedra y con el servicio de catalogo.
+# En produccion todo llega por variables de entorno (docker-compose.yml).
+# Sin valores por defecto a proposito: si falta una, el servicio no arranca
+# en vez de arrancar mal configurado.
+# ===================================================================
+catedra:
+  base-url: ${CATEDRA_BASE_URL}
+  jwt: ${CATEDRA_JWT}
+  group-id: ${CATEDRA_GROUP_ID}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    group-id: ${KAFKA_CONSUMER_GROUP_ID}
+    actions-topic: ${KAFKA_APPOINTMENT_ACTIONS_TOPIC}
+    phone-topic: ${KAFKA_APPOINTMENT_PHONE_TOPIC}
+
+# Dentro de Docker Compose el catalogo se encuentra por nombre de servicio: http://catalogo:8080
+catalogo:
+  base-url: ${CATALOGO_BASE_URL}

@@ -1,0 +1,107 @@
+# Sistema completo: los dos servicios backend y sus bases de datos (enunciado, seccion 3).
+# La catedra (REST, Kafka, Redis) es externa y se alcanza por ZeroTier desde el host.
+# La app Android corre fuera de los contenedores.
+#
+# Antes de levantarlo, construir las dos imagenes con Jib (ver README):
+#   en cada repo: .\mvnw -ntp -Pprod verify jib:dockerBuild -DskipTests
+# Las variables se leen del archivo .env de esta carpeta (ver .env.example).
+name: turnos
+
+services:
+  # Una base por servicio, cada una con su propio usuario: ningun servicio
+  # puede leer las tablas del otro (enunciado: propiedad exclusiva de los datos).
+  catalogo-db:
+    image: postgres:17.4
+    environment:
+      POSTGRES_DB: turnosCatalogoService
+      POSTGRES_USER: turnosCatalogoService
+      POSTGRES_PASSWORD: ${CATALOGO_DB_PASSWORD:?Falta CATALOGO_DB_PASSWORD en el .env}
+    volumes:
+      - catalogo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U turnosCatalogoService -d turnosCatalogoService']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  reservas-db:
+    image: postgres:17.4
+    environment:
+      POSTGRES_DB: turnosReservasService
+      POSTGRES_USER: turnosReservasService
+      POSTGRES_PASSWORD: ${RESERVAS_DB_PASSWORD:?Falta RESERVAS_DB_PASSWORD en el .env}
+    volumes:
+      - reservas-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U turnosReservasService -d turnosReservasService']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  catalogo:
+    image: turnoscatalogoservice:latest
+    environment:
+      _JAVA_OPTIONS: -Xmx512m -Xms256m
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://catalogo-db:5432/turnosCatalogoService
+      SPRING_DATASOURCE_USERNAME: turnosCatalogoService
+      SPRING_DATASOURCE_PASSWORD: ${CATALOGO_DB_PASSWORD}
+      JWT_BASE64_SECRET: ${JWT_BASE64_SECRET:?Falta JWT_BASE64_SECRET en el .env}
+      CATEDRA_BASE_URL: ${CATEDRA_BASE_URL:?Falta CATEDRA_BASE_URL en el .env}
+      CATEDRA_JWT: ${CATEDRA_JWT:?Falta CATEDRA_JWT en el .env}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:?Falta KAFKA_BOOTSTRAP_SERVERS en el .env}
+      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID:?Falta KAFKA_CONSUMER_GROUP_ID en el .env}
+      KAFKA_CATALOG_TOPIC: ${KAFKA_CATALOG_TOPIC:?Falta KAFKA_CATALOG_TOPIC en el .env}
+      REDIS_HOST: ${REDIS_HOST:?Falta REDIS_HOST en el .env}
+      REDIS_PORT: ${REDIS_PORT:?Falta REDIS_PORT en el .env}
+      REDIS_USERNAME: ${REDIS_USERNAME:?Falta REDIS_USERNAME en el .env}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en el .env}
+    ports:
+      # Solo en la maquina local; el emulador de Android llega por 10.0.2.2
+      - 127.0.0.1:8080:8080
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8080/management/health']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      catalogo-db:
+        condition: service_healthy
+
+  reservas:
+    image: turnosreservasservice:latest
+    environment:
+      _JAVA_OPTIONS: -Xmx512m -Xms256m
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://reservas-db:5432/turnosReservasService
+      SPRING_DATASOURCE_USERNAME: turnosReservasService
+      SPRING_DATASOURCE_PASSWORD: ${RESERVAS_DB_PASSWORD}
+      # El mismo secreto que el catalogo: reservas valida los JWT de usuario que emite el catalogo.
+      JWT_BASE64_SECRET: ${JWT_BASE64_SECRET}
+      CATEDRA_BASE_URL: ${CATEDRA_BASE_URL}
+      CATEDRA_JWT: ${CATEDRA_JWT}
+      CATEDRA_GROUP_ID: ${CATEDRA_GROUP_ID:?Falta CATEDRA_GROUP_ID en el .env}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
+      KAFKA_CONSUMER_GROUP_ID: ${KAFKA_CONSUMER_GROUP_ID}
+      KAFKA_APPOINTMENT_ACTIONS_TOPIC: ${KAFKA_APPOINTMENT_ACTIONS_TOPIC:?Falta KAFKA_APPOINTMENT_ACTIONS_TOPIC en el .env}
+      KAFKA_APPOINTMENT_PHONE_TOPIC: ${KAFKA_APPOINTMENT_PHONE_TOPIC:?Falta KAFKA_APPOINTMENT_PHONE_TOPIC en el .env}
+      # Por nombre de servicio dentro de la red de Compose, nunca localhost
+      CATALOGO_BASE_URL: http://catalogo:8080
+    ports:
+      - 127.0.0.1:8081:8081
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8081/management/health']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    depends_on:
+      reservas-db:
+        condition: service_healthy
+      # Solo orden de arranque, no "healthy": reservas tiene que poder arrancar y atender
+      # lo que depende de sus propios datos aunque el catalogo este caido (enunciado 8).
+      catalogo:
+        condition: service_started
+
+volumes:
+  catalogo-db-data:
+  reservas-db-data:
