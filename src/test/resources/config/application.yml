@@ -111,3 +111,8 @@ catedra:
 
 catalogo:
   base-url: http://localhost:9998
+
+reservas:
+  recovery:
+    # Los tests llaman al caso de uso directamente: la tarea programada no arranca
+    enabled: false

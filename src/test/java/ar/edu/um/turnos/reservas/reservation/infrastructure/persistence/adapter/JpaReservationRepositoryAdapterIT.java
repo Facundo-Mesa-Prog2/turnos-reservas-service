@@ -76,6 +76,26 @@ class JpaReservationRepositoryAdapterIT {
         assertThat(repository.findByReservationProcessId("nope")).isEmpty();
     }
 
+    @Test
+    void findsOnlyProcessesThatAreNotFinished() {
+        Reservation held = repository.save(reservationOf("p-held", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(9, 0)));
+        Reservation submitted = reservationOf("p-submitted", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(10, 0));
+        submitted.transitionTo(ReservationStatus.WAITING_FOR_PHONE, null, NOW);
+        submitted.transitionTo(ReservationStatus.PHONE_SUBMITTED, null, NOW);
+        repository.save(submitted);
+        Reservation confirmed = reservationOf("p-confirmed", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(11, 0));
+        confirmed.transitionTo(ReservationStatus.WAITING_FOR_PHONE, null, NOW);
+        confirmed.transitionTo(ReservationStatus.CONFIRMED, null, NOW);
+        repository.save(confirmed);
+        Reservation expired = reservationOf("p-expired", "ana", LocalDate.of(2026, 12, 7), LocalTime.of(12, 0));
+        expired.transitionTo(ReservationStatus.EXPIRED, "HOLD_EXPIRED", NOW);
+        repository.save(expired);
+
+        assertThat(repository.findUnfinished())
+            .extracting(Reservation::getReservationProcessId)
+            .containsExactlyInAnyOrder(held.getReservationProcessId(), "p-submitted");
+    }
+
     private Reservation reservationOf(String processId, String login, LocalDate date, LocalTime time) {
         return Reservation.fromHold(processId, "hold-" + processId, login, "patient-" + login, 15L, date, time, NOW.plusSeconds(600), NOW);
     }
