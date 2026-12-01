@@ -1,11 +1,17 @@
 package ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.adapter;
 
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
+import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageRequest;
+import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageResult;
 import ar.edu.um.turnos.reservas.reservation.domain.ports.out.ReservationRepository;
+import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.entity.ReservationEntity;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.mapper.ReservationMapper;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.persistence.repository.JpaReservationRepository;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -28,5 +34,22 @@ public class JpaReservationRepositoryAdapter implements ReservationRepository {
     @Override
     public Optional<Reservation> findByReservationProcessIdForUpdate(String reservationProcessId) {
         return jpaRepository.findByIdForUpdate(reservationProcessId).map(mapper::toDomainModel);
+    }
+
+    @Override
+    public PageResult<Reservation> findByUserLogin(String userLogin, PageRequest pageRequest) {
+        // PageRequest de Spring, distinto del PageRequest del dominio
+        Pageable pageable = org.springframework.data.domain.PageRequest.of(
+            pageRequest.getPage(),
+            pageRequest.getSize(),
+            Sort.by(Sort.Order.desc("date"), Sort.Order.desc("startTime"))
+        );
+        Page<ReservationEntity> page = jpaRepository.findByUserLogin(userLogin, pageable);
+        return PageResult.<Reservation>builder()
+            .content(page.getContent().stream().map(mapper::toDomainModel).toList())
+            .totalElements(page.getTotalElements())
+            .page(pageRequest.getPage())
+            .size(pageRequest.getSize())
+            .build();
     }
 }

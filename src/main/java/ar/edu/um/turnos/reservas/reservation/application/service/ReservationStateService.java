@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ReservationStateService {
 
+    static final String CANCELLED_BY_USER = "CANCELLED_BY_USER";
+
     private final ReservationRepository reservationRepository;
 
     /**
@@ -30,6 +32,18 @@ public class ReservationStateService {
             .findByReservationProcessIdForUpdate(reservationProcessId)
             .orElseThrow(() -> new ReservationNotFoundException(reservationProcessId));
         if (reservation.transitionTo(ReservationStatus.PHONE_SUBMITTED, null, now)) {
+            return reservationRepository.save(reservation);
+        }
+        return reservation;
+    }
+
+    /** La cancelacion confirmada por la catedra se aplica con la fila bloqueada, como el telefono. */
+    @Transactional
+    public Reservation markCancelled(String reservationProcessId, Instant now) {
+        Reservation reservation = reservationRepository
+            .findByReservationProcessIdForUpdate(reservationProcessId)
+            .orElseThrow(() -> new ReservationNotFoundException(reservationProcessId));
+        if (reservation.transitionTo(ReservationStatus.CANCELLED, CANCELLED_BY_USER, now)) {
             return reservationRepository.save(reservation);
         }
         return reservation;

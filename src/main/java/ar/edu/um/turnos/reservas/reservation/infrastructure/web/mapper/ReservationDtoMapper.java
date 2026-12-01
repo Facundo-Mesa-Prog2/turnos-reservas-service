@@ -2,6 +2,8 @@ package ar.edu.um.turnos.reservas.reservation.infrastructure.web.mapper;
 
 import ar.edu.um.turnos.reservas.reservation.domain.model.Reservation;
 import ar.edu.um.turnos.reservas.reservation.domain.model.StartReservationCommand;
+import ar.edu.um.turnos.reservas.reservation.domain.model.page.PageResult;
+import ar.edu.um.turnos.reservas.reservation.infrastructure.web.dto.PageResponse;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.web.dto.ReservationResponse;
 import ar.edu.um.turnos.reservas.reservation.infrastructure.web.dto.StartReservationRequest;
 import java.time.format.DateTimeFormatter;
@@ -32,6 +34,17 @@ public class ReservationDtoMapper {
             .date(reservation.getDate())
             .startTime(reservation.getStartTime().format(HOUR_MINUTE))
             .expiresAt(reservation.getExpiresAt())
+            .build();
+    }
+
+    public PageResponse<ReservationResponse> toPageResponse(PageResult<Reservation> result) {
+        int totalPages = result.getSize() == 0 ? 0 : (int) Math.ceil((double) result.getTotalElements() / result.getSize());
+        return PageResponse.<ReservationResponse>builder()
+            .content(result.getContent().stream().map(this::toResponse).toList())
+            .totalElements(result.getTotalElements())
+            .page(result.getPage())
+            .size(result.getSize())
+            .totalPages(totalPages)
             .build();
     }
 }

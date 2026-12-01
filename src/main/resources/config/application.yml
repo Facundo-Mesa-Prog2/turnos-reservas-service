@@ -226,3 +226,8 @@ jhipster:
 # ===================================================================
 
 # application:
+reservas:
+  cancellation:
+    # Anticipacion minima para cancelar (decision propia: el anexo no define una politica).
+    # Se puede cambiar sin recompilar, por ejemplo con la variable RESERVAS_CANCELLATION_MIN_ADVANCE.
+    min-advance: 40m
