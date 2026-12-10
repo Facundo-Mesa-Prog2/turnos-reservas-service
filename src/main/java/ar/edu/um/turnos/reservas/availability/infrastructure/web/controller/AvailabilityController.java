@@ -4,6 +4,8 @@ import ar.edu.um.turnos.reservas.availability.application.exception.ExternalServ
 import ar.edu.um.turnos.reservas.availability.application.exception.InvalidAvailabilityRangeException;
 import ar.edu.um.turnos.reservas.availability.application.exception.ProfessionalNotFoundException;
 import ar.edu.um.turnos.reservas.availability.domain.ports.in.GetAvailabilityUseCase;
+import ar.edu.um.turnos.reservas.availability.domain.ports.in.GetProfessionalAgendaUseCase;
+import ar.edu.um.turnos.reservas.availability.infrastructure.web.dto.AgendaSlotResponse;
 import ar.edu.um.turnos.reservas.availability.infrastructure.web.dto.AvailableSlotResponse;
 import ar.edu.um.turnos.reservas.availability.infrastructure.web.mapper.AvailableSlotDtoMapper;
 import java.time.LocalDate;
@@ -29,6 +31,7 @@ public class AvailabilityController {
     private static final Logger LOG = LoggerFactory.getLogger(AvailabilityController.class);
 
     private final GetAvailabilityUseCase getAvailabilityUseCase;
+    private final GetProfessionalAgendaUseCase getProfessionalAgendaUseCase;
     private final AvailableSlotDtoMapper mapper;
 
     @GetMapping
@@ -39,6 +42,24 @@ public class AvailabilityController {
     ) {
         List<AvailableSlotResponse> slots = getAvailabilityUseCase
             .getAvailability(professionalId, from, to)
+            .stream()
+            .map(mapper::toResponse)
+            .toList();
+        return ResponseEntity.ok(slots);
+    }
+
+    /**
+     * Agenda completa: todos los turnos futuros con su estado (AVAILABLE, HELD o RESERVED). Con un
+     * profesional muy pedido, la app puede mostrar que atiende aunque hoy este todo ocupado.
+     */
+    @GetMapping("/agenda")
+    public ResponseEntity<List<AgendaSlotResponse>> getAgenda(
+        @RequestParam Long professionalId,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        List<AgendaSlotResponse> slots = getProfessionalAgendaUseCase
+            .getAgenda(professionalId, from, to)
             .stream()
             .map(mapper::toResponse)
             .toList();
