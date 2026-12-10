@@ -97,6 +97,7 @@ class ReservationAuthorizationIT {
         String date = LocalDate.now().plusDays(7).toString();
         List<MockHttpServletRequestBuilder> requests = List.of(
             get("/api/availability").param("professionalId", "15").param("from", date).param("to", date),
+            get("/api/availability/agenda").param("professionalId", "15").param("from", date).param("to", date),
             get("/api/reservations"),
             post("/api/reservations").contentType(MediaType.APPLICATION_JSON).content("{}"),
             get("/api/reservations/" + JUAN_PROCESS),
